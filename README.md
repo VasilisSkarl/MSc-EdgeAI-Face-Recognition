@@ -1,25 +1,23 @@
-# Edge AI Face Recognition Optimization via INT8 Post-Training Quantization
+# Edge AI Face Recognition Optimization via TFLite Dynamic Range Quantization
 
-This repository contains the code and engineering pipeline for the MSc Artificial Intelligence thesis:
+This repository contains the Google Colab notebook (`EdgeAI.ipynb`) developed for my MSc Artificial Intelligence thesis:
 **"Optimizing Deep Face Recognition Models for Edge AI Computer Vision Deployments"**.
 
 ## Project Overview
-The primary goal is designing, implementing, and evaluating an end-to-end edge deployment pipeline for face recognition. The project focuses on model compression and latency reduction of state-of-the-art architectures (**ArcFace**) via **INT8 Post-Training Quantization (PTQ)**.
+The notebook demonstrates converting a pretrained **ArcFace** face recognition model (accessed via the **DeepFace** framework) to **TensorFlow Lite (TFLite)** using **Post-Training Dynamic Range Quantization** (`tf.lite.Optimize.DEFAULT`), reducing model size for resource-constrained deployment scenarios while maintaining FP32 input/output tensors.
 
-The objective is to drastically minimize memory footprint and inference latency, enabling real-time on-device inference on resource-constrained hardware (embedded systems, mobile, edge devices) while preserving recognition accuracy.
+## Technical Pipeline
+- **Base Architecture:** Pretrained ArcFace backbone via `DeepFace.build_model("ArcFace")` (512-D embeddings).
+- **Quantization Strategy:** TFLite Post-Training Dynamic Range Quantization (`tf.lite.Optimize.DEFAULT`), compressing weights to INT8 precision while keeping input/output tensors in FP32. *(Full-integer INT8 activation quantization with a representative calibration dataset is noted as future work.)*
+- **Runtime & Benchmarking:** `tf.lite.Interpreter` executed in Google Colab (1 warm-up + 10 timed runs with a random FP32 input tensor).
+- **Evaluation:** Cosine Similarity check on sample verification pairs (112x112 resized inputs).
 
-## Technical Architecture & Pipeline
-- **Base Architecture:** ArcFace backbone via the DeepFace framework.
-- **Feature Extraction:** High-dimensional 512-D identity embeddings.
-- **Optimization Strategy:** Post-Training Quantization (PTQ) to INT8 precision using `tf.lite.TFLiteConverter`.
-- **Target Runtime:** TensorFlow Lite (TFLite) for lightweight edge execution.
-- **Evaluation Metrics:** Cosine Similarity retention across Intra-Class and Inter-Class verification pairs.
+## Recorded Results (from `EdgeAI.ipynb`)
+- **Model Size:** `32.75 MB` quantized TFLite file vs. `137 MB` reference ArcFace size (`76.1%` size reduction, ~4.18x smaller).
+- **TFLite Inference Latency (Colab):** `146.89 ms` average over 10 runs *(measured on Colab, no FP32 baseline benchmark included in this notebook).*
+- **Inter-Class Verification (Quantized TFLite, no detector, `/255.0` scaling):** Cosine Similarity = `0.2241` (2 different identities).
+- **Intra-Class Verification (Baseline DeepFace ArcFace + MTCNN detector):** Cosine Similarity = `0.6248` (same identity, 2 images).
 
-## Verification & Dataset
-- **Verification Samples:** Aligned 112x112 face images evaluated under controlled intra-class (same identity) and inter-class (different identity) conditions.
-- **Pretrained Weights:** Large-scale pretrained ArcFace weights utilized for robust feature representations prior to quantization.
-
-## Key Outcomes
-- **Model Compression:** Substantial memory footprint reduction (~4x reduction moving from FP32 to INT8).
-- **Latency Gain:** Accelerated on-device inference latency suitable for edge compute.
-- **Accuracy Retention:** Maintained strong cosine similarity separation between matching and non-matching identity pairs post-quantization.
+## Notes & Limitations
+- The notebook references private Google Drive image paths (`/content/drive/MyDrive/Colab Notebooks/...`) that are not bundled in this repository.
+- To run a direct before-vs-after accuracy and latency comparison, both FP32 and quantized models should be evaluated on a standardized benchmark (e.g., LFW) using identical face detection, alignment, and preprocessing pipelines.
